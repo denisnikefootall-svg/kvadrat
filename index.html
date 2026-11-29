@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Мой день · IDT</title>
+<meta name="description" content="Личный трекер: дела, здоровье, еда и вес в одном приложении на телефоне.">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Мой день">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<script async src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{ --onyx:#0A0A0A; --lime:#C6FF3C; --snow:#F5F5F0; --card:#FAFAF6; --soft:#ECECE5; --line:#E2E2DA; --mute:#5B5D56; --mute-d:#9A9C94; --panel:#151513; --hair:#23241F;
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px) }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent }
+  html,body{ height:100% }
+  body{ background:var(--snow); color:var(--onyx); font-family:'Inter',system-ui,-apple-system,sans-serif; font-size:16px; line-height:1.45; -webkit-font-smoothing:antialiased; overscroll-behavior:none }
+  button,input,select,textarea{ font:inherit; color:inherit }
+  button{ border:0; background:none; cursor:pointer }
+  .app{ max-width:520px; margin:0 auto; min-height:100%; padding:calc(14px + var(--safe-t)) 16px calc(100px + var(--safe-b)) }
+  header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px }
+  header small{ display:block; font-size:12px; color:var(--mute); text-transform:capitalize } header b{ font-size:17px; letter-spacing:-.02em }
+  header .reset{ width:40px; height:40px; border-radius:12px; background:var(--soft); display:grid; place-items:center; font-size:16px }
+  .demo{ display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; background:var(--soft); border-radius:14px; padding:10px 12px; margin-bottom:14px }
+  .demo button{ font-weight:600; text-decoration:underline; flex:none }
+  h1{ font-size:30px; letter-spacing:-.035em; line-height:1.05; margin:4px 0 14px }
+  h2{ font-size:13px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); margin:22px 0 10px }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px }
+  .dark{ background:var(--onyx); color:var(--snow); border-color:var(--onyx) }
+  .tab{ display:none; animation:in .35s cubic-bezier(.16,1,.3,1) } .tab.on{ display:block }
+  @keyframes in{ from{ opacity:0; transform:translateY(8px) } }
+  .btn{ padding:12px 16px; border-radius:14px; background:var(--onyx); color:var(--snow); font-weight:600; text-align:center }
+  .btn.lime{ background:var(--lime); color:var(--onyx) }
+  .field{ width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--card); outline:none } .field:focus{ border-color:var(--onyx) }
+  .add{ display:grid; grid-template-columns:1fr auto; gap:6px; margin-top:12px }
+  .empty{ text-align:center; color:var(--mute); padding:28px 10px }
+
+  /* кольцо */
+  .ring{ display:flex; gap:16px; align-items:center }
+  .ring svg{ width:84px; height:84px; transform:rotate(-90deg); flex:none } .ring circle{ fill:none; stroke-width:9 } .ring .fg{ stroke:var(--lime); stroke-linecap:round; transition:stroke-dashoffset .6s cubic-bezier(.16,1,.3,1) }
+  .ring .big{ font-family:'Anton',sans-serif; font-size:38px; line-height:1 } .ring p{ color:var(--mute-d); font-size:14px }
+  .stats3{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px } .stats3 button{ background:var(--panel); border-radius:14px; padding:10px; text-align:left } .stats3 b{ display:block; font-size:19px } .stats3 span{ font-size:12px; color:var(--mute-d) }
+
+  /* чек-лист дел */
+  .check{ display:flex; gap:12px; align-items:center; padding:13px 2px; border-bottom:1px solid var(--line); width:100%; text-align:left }
+  .check:last-child{ border:0 }
+  .box{ width:26px; height:26px; border-radius:8px; border:2px solid var(--onyx); flex:none; display:grid; place-items:center; transition:background .2s }
+  .check.done .box{ background:var(--lime) } .check.done .box::after{ content:"✓"; font-weight:700; font-size:14px }
+  .check.done .t{ color:var(--mute); text-decoration:line-through }
+  .check .t{ flex:1 } .check .x{ color:var(--mute-d); font-size:15px; padding:4px 6px }
+
+  /* калории / еда */
+  .kcalhead{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:6px } .kcalhead .big{ font-family:'Anton',sans-serif; font-size:40px; line-height:.9 } .kcalhead .big small{ font-family:'Inter'; font-size:14px; color:var(--mute-d); font-weight:500 } .kcalhead .goal{ font-size:13px; color:var(--mute-d) }
+  .bar{ height:12px; background:var(--soft); border-radius:6px; overflow:hidden } .bar i{ display:block; height:100%; background:var(--lime); border-radius:6px; transition:width .6s cubic-bezier(.16,1,.3,1) }
+  .dark .bar{ background:var(--hair) }
+  .meal{ display:grid; grid-template-columns:auto 1fr auto auto; gap:10px; align-items:center; padding:12px 2px; border-bottom:1px solid var(--line) } .meal:last-child{ border:0 }
+  .meal time{ font-size:12px; color:var(--mute); width:40px } .meal b{ font-size:15px; font-weight:500; letter-spacing:-.01em } .meal .k{ font-weight:700; font-size:14px } .meal .x{ color:var(--mute-d); padding:2px 4px }
+  .photo{ display:flex; gap:10px; align-items:center; margin-top:12px; padding:14px; border:1px dashed var(--mute-d); border-radius:16px; color:var(--mute); font-size:14px }
+  .photo .soon{ margin-left:auto; font-size:11px; font-weight:700; background:var(--soft); border-radius:100px; padding:5px 10px; flex:none }
+
+  /* здоровье */
+  .water{ display:flex; gap:8px; margin-top:10px } .water button{ flex:1; padding:14px 0; border-radius:14px; background:var(--soft); font-weight:700 } .water button.minus{ flex:none; width:52px; background:var(--card); border:1px solid var(--line) }
+  .hrow{ display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line) } .hrow:last-child{ border:0 }
+  .hrow .lbl b{ display:block; font-size:16px } .hrow .lbl span{ font-size:13px; color:var(--mute) }
+  .hrow input{ width:92px; text-align:center; padding:10px; border-radius:12px; border:1px solid var(--line); background:var(--card); outline:none } .hrow input:focus{ border-color:var(--onyx) }
+  .mood{ display:flex; gap:6px } .mood button{ width:40px; height:40px; border-radius:12px; background:var(--soft); font-size:18px } .mood button.on{ background:var(--lime) }
+
+  /* вес */
+  .wtop{ display:flex; justify-content:space-between; align-items:flex-end } .wtop .big{ font-family:'Anton',sans-serif; font-size:48px; line-height:.9 } .wtop .big small{ font-family:'Inter'; font-size:15px; color:var(--mute-d); font-weight:500 }
+  .wtrend{ font-size:13px; color:var(--mute); margin-top:2px } .wtrend.down{ color:#3a8a2a } .wtrend.up{ color:#b5532a }
+  .wchart{ display:flex; align-items:flex-end; gap:5px; height:120px; margin-top:8px } .wchart div{ flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; height:100%; font-size:10px; color:var(--mute) } .wchart i{ width:100%; background:var(--onyx); border-radius:5px 5px 2px 2px; min-height:4px; transition:height .5s } .wchart .last i{ background:var(--lime) }
+
+  .hrow .auto{ font-family:'Anton',sans-serif; font-size:22px; min-width:92px; text-align:right } .hrow .auto small{ font-family:'Inter'; font-size:12px; color:var(--mute-d); font-weight:500 }
+  .sync .st{ font-size:13px; color:var(--mute); margin:2px 0 10px } .sync .st b{ color:var(--onyx) }
+  .keybox{ display:flex; gap:6px; align-items:center; background:var(--soft); border-radius:12px; padding:6px 6px 6px 12px; font-family:ui-monospace,Menlo,monospace; font-size:12.5px; word-break:break-all }
+  .keybox span{ flex:1 } .keybox button{ flex:none; padding:8px 12px; border-radius:10px; background:var(--onyx); color:var(--snow); font-family:'Inter'; font-weight:600; font-size:13px }
+  details.how{ margin-top:12px; font-size:14px } details.how summary{ font-weight:600; cursor:pointer; padding:6px 0 }
+  details.how ol{ margin:8px 0 0 20px; display:grid; gap:7px } details.how li{ line-height:1.45 } details.how code{ background:var(--soft); border-radius:6px; padding:1px 6px; font-size:12.5px; word-break:break-all }
+  .install{ margin-top:16px; font-size:13.5px; line-height:1.5 } .install b{ display:block; margin-bottom:4px }
+
+  /* нижнее меню */
+  nav.tabs{ position:fixed; left:0; right:0; bottom:0; z-index:20; display:flex; justify-content:center; padding:8px 10px calc(8px + var(--safe-b)); background:rgba(245,245,240,.92); backdrop-filter:blur(14px); border-top:1px solid var(--line) }
+  nav.tabs .in{ display:grid; grid-template-columns:repeat(5,1fr); width:100%; max-width:520px }
+  nav.tabs button{ display:grid; justify-items:center; gap:3px; padding:5px 0; font-size:11px; font-weight:600; color:var(--mute); border-radius:12px }
+  nav.tabs button.on{ color:var(--onyx); background:var(--soft) }
+  nav.tabs svg{ width:22px; height:22px; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round }
+  nav.tabs button.on svg{ stroke:var(--onyx) }
+  .toast{ position:fixed; left:50%; bottom:calc(88px + var(--safe-b)); transform:translate(-50%,20px); opacity:0; background:var(--onyx); color:var(--snow); padding:10px 16px; border-radius:100px; font-size:14px; transition:all .3s; z-index:30; pointer-events:none }
+  .toast.on{ opacity:1; transform:translate(-50%,0) }
+  @media (prefers-reduced-motion:reduce){ *{ animation:none!important; transition:none!important } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><small id="date"></small><b>Мой день</b></div>
+    <button class="reset" id="reset" title="Сбросить">⟲</button>
+  </header>
+  <div class="demo" id="demo"><span>Сейчас на экране пример. Данные хранятся только на этом телефоне.</span><button id="clear">Начать с нуля</button></div>
+
+  <!-- СЕГОДНЯ -->
+  <section class="tab on" id="t-today">
+    <div class="card dark">
+      <div class="ring">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#23241F" stroke-width="9" fill="none"/><circle class="fg" id="ring" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/></svg>
+        <div><div class="big" id="ringTxt">0/0</div><p>дел на сегодня</p></div>
+      </div>
+      <div class="stats3">
+        <button data-go="health"><b id="sWater">0 л</b><span>вода</span></button>
+        <button data-go="health"><b id="sSteps">0</b><span>шаги</span></button>
+        <button data-go="health"><b id="sSleep">0 ч</b><span>сон</span></button>
+      </div>
+    </div>
+
+    <h2>Калории сегодня</h2>
+    <div class="card">
+      <div class="kcalhead"><div class="big" id="kcalNow">0 <small>ккал</small></div><div class="goal">цель <span id="kcalGoal">2000</span></div></div>
+      <div class="bar"><i id="kcalBar" style="width:0"></i></div>
+      <div id="todayMeals" style="margin-top:10px"></div>
+    </div>
+
+    <h2>Мои дела</h2>
+    <div class="card" id="todayChecks"></div>
+
+    <div class="card install" id="install"><b>Поставь приложение на экран «Домой»</b>iPhone: Safari → «Поделиться» → «На экран Домой». Android: Chrome → ⋮ → «Установить приложение».</div>
+  </section>
+
+  <!-- ДЕЛА -->
+  <section class="tab" id="t-tasks">
+    <h1>Дела</h1>
+    <div class="card" id="taskList"></div>
+    <form class="add" id="addTask" autocomplete="off"><input class="field" name="t" placeholder="Новое дело" required><button class="btn lime">+</button></form>
+    <p style="color:var(--mute);font-size:13px;margin-top:10px">Галочки сбрасываются каждый день. Сам список дел остаётся.</p>
+  </section>
+
+  <!-- ЕДА -->
+  <section class="tab" id="t-food">
+    <h1>Еда</h1>
+    <div class="card dark">
+      <div class="kcalhead"><div class="big" id="kcalNow2">0 <small>ккал за день</small></div><div class="goal">цель <span id="kcalGoal2">2000</span></div></div>
+      <div class="bar"><i id="kcalBar2" style="width:0"></i></div>
+    </div>
+    <h2>Приёмы пищи сегодня</h2>
+    <div class="card" id="mealList"></div>
+    <form class="add" id="addMeal" autocomplete="off" style="grid-template-columns:1fr 84px auto"><input class="field" name="name" placeholder="Что ел" required><input class="field" name="kcal" type="number" inputmode="numeric" placeholder="ккал" required><button class="btn lime">+</button></form>
+    <div class="photo"><span>📷</span><div>Оценить калории по фото еды</div><span class="soon">СКОРО</span></div>
+  </section>
+
+  <!-- ЗДОРОВЬЕ -->
+  <section class="tab" id="t-health">
+    <h1>Здоровье</h1>
+    <div class="card">
+      <div class="kcalhead"><div><b style="font-size:16px">Вода</b><div style="font-size:13px;color:var(--mute)">цель 2 л</div></div><div class="big" id="waterTxt" style="font-family:'Anton';font-size:32px">0 <small style="font-family:Inter;font-size:13px;color:var(--mute-d)">л</small></div></div>
+      <div class="bar" style="margin-top:8px"><i id="waterBar" style="width:0"></i></div>
+      <div class="water"><button class="minus" data-water="-250">−</button><button data-water="250">+250 мл</button><button data-water="500">+500 мл</button></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="hrow"><div class="lbl"><b>Шаги</b><span>за сегодня</span></div><input id="inSteps" type="number" inputmode="numeric" placeholder="0"></div>
+      <div class="hrow"><div class="lbl"><b>Сон</b><span>часов за ночь</span></div><input id="inSleep" type="number" inputmode="decimal" placeholder="0"></div>
+      <div class="hrow needsync"><div class="lbl"><b>Пульс</b><span>средний за день · из Здоровья</span></div><div class="auto" id="aPulse">—</div></div>
+      <div class="hrow needsync"><div class="lbl"><b>Активность</b><span>активные ккал · из Здоровья</span></div><div class="auto" id="aActive">—</div></div>
+      <div class="hrow"><div class="lbl"><b>Самочувствие</b><span>как ты сегодня</span></div><div class="mood" id="mood"><button data-m="1">😮‍💨</button><button data-m="2">🙂</button><button data-m="3">😄</button></div></div>
+    </div>
+
+    <h2 class="needsync">Авто-данные из Здоровья</h2>
+    <div class="card sync needsync">
+      <div class="st" id="syncSt">Ещё не подключено</div>
+      <a class="btn lime" id="syncRun" href="shortcuts://run-shortcut?name=Мой%20день" style="display:block;text-decoration:none">Обновить из Здоровья</a>
+      <button class="btn" id="syncPull" style="width:100%;margin-top:8px;background:var(--soft);color:var(--onyx)">Подтянуть последние данные</button>
+      <details class="how">
+        <summary>Как подключить (один раз, 5 минут)</summary>
+        <ol>
+          <li>Скопируй свой секретный код ниже — он нужен команде.</li>
+          <li>Открой «Команды» → <b>+</b> → назови команду <code>Мой день</code>.</li>
+          <li>Добавь 4 действия «Найти образцы Здоровья» с «Вычислить статистику»: <b>Шаги</b> (сумма, сегодня), <b>Сон</b> (сумма длительности в часах, за ночь), <b>Пульс</b> (среднее, сегодня), <b>Активная энергия</b> (сумма, сегодня).</li>
+          <li>Добавь действие «Получить содержимое URL»: адрес <code id="shUrl"></code>, метод <b>POST</b>, тело запроса <b>JSON</b> с ключами <code>steps</code>, <code>sleep</code>, <code>pulse</code>, <code>active</code> — подставь туда результаты шагов 3.</li>
+          <li>При первом запуске разреши доступ к «Здоровью».</li>
+          <li>По желанию: «Автоматизация» → «Время суток» → 12:00 и 22:00 → «Выполнять сразу», запускать «Мой день».</li>
+        </ol>
+        <p style="color:var(--mute);font-size:12.5px;margin-top:10px">Важно: пока iPhone заблокирован, «Здоровье» не читается — автоматика сработает, когда телефон разблокирован. Кнопка «Обновить из Здоровья» всегда работает: жмёшь → команда отрабатывает → возвращаешься сюда, цифры уже на месте.</p>
+      </details>
+      <h2 style="margin-top:16px">Твой секретный код</h2>
+      <div class="keybox"><span id="keyTxt"></span><button id="keyCopy">Копировать</button></div>
+    </div>
+  </section>
+
+  <!-- ВЕС -->
+  <section class="tab" id="t-weight">
+    <h1>Вес</h1>
+    <div class="card">
+      <div class="wtop"><div class="big" id="wNow">—</div><div style="text-align:right"><div style="font-size:13px;color:var(--mute-d)">цель <span id="wGoal">—</span></div><div class="wtrend" id="wTrend"></div></div></div>
+      <div class="wchart" id="wChart"></div>
+    </div>
+    <form class="add" id="addWeight" autocomplete="off" style="grid-template-columns:1fr auto;margin-top:14px"><input class="field" name="kg" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг" required><button class="btn lime">Записать</button></form>
+    <form class="add" id="setGoal" autocomplete="off" style="grid-template-columns:1fr auto"><input class="field" name="kg" type="number" inputmode="decimal" step="0.1" placeholder="Цель по весу, кг"><button class="btn">Цель</button></form>
+  </section>
+</div>
+
+<nav class="tabs"><div class="in">
+  <button class="on" data-t="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Сегодня</button>
+  <button data-t="tasks"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M19 16l2 2 3-4" transform="translate(-4 1)"/></svg>Дела</button>
+  <button data-t="food"><svg viewBox="0 0 24 24"><path d="M5 3v8a2 2 0 002 2v8M5 3v5M8 3v5M19 3c-1.5 0-3 1.5-3 5s1.5 4 3 4v6"/></svg>Еда</button>
+  <button data-t="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-9.5A3.5 3.5 0 0112 7a3.5 3.5 0 017 3.5c0 5-7 9.5-7 9.5z"/></svg>Здоровье</button>
+  <button data-t="weight"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8l-2.5 3h5z"/></svg>Вес</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- данные: только localStorage этого устройства ---------- */
+const KEY = 'idt-me-v1';
+const iso = d => { const z = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); };
+const todayISO = iso(new Date());
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),1600); }
+
+function demoData(){
+  const d = n => iso(new Date(Date.now()+n*864e5));
+  return { demo:true,
+    tasks:[ {id:'t1',t:'Выпить 2 л воды'},{id:'t2',t:'10 000 шагов'},{id:'t3',t:'Тренировка 30 минут'},{id:'t4',t:'Лечь до 23:00'},{id:'t5',t:'Разобрать задачи дня'} ],
+    days:{ [todayISO]:{ done:['t1','t5'], water:1200, steps:6400, sleep:7, mood:2 },
+           [d(-1)]:{ done:['t1','t2','t3','t5'], water:2000, steps:9100, sleep:7.5, mood:3 } },
+    meals:{ [todayISO]:[ {time:'08:30',name:'Овсянка с ягодами',kcal:320},{time:'13:00',name:'Курица, булгур, салат',kcal:560} ] },
+    weights:[ {date:d(-14),kg:82.0},{date:d(-10),kg:81.4},{date:d(-6),kg:80.9},{date:d(-2),kg:80.3},{date:todayISO,kg:80.1} ],
+    goals:{ kcal:2000, water:2000, steps:10000, weight:76 } };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || demoData(); } catch(e){ S = demoData(); }
+if(!S.goals) S.goals = { kcal:2000, water:2000, steps:10000, weight:null };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+/* секретный код синхронизации — отдельно от данных, чтобы «Начать с нуля» его не стирало */
+function getKey(){
+  try { let k = localStorage.getItem('idt-me-key'); if (k) return k;
+    const a = new Uint8Array(12); crypto.getRandomValues(a);
+    k = Array.from(a, b => b.toString(16).padStart(2,'0')).join(''); localStorage.setItem('idt-me-key', k); return k; }
+  catch(e){ return ''; } // хранилище недоступно — лучше не синхронизировать, чем использовать угадываемый код
+}
+/* Адрес сервера синхронизации (health.php / будущий Cloudflare). Пусто = синхронизации нет, блок скрыт. */
+const SYNC_URL = '';
+const KEYV = SYNC_URL ? getKey() : '';
+let syncTs = 0;
+async function pullHealth(manual){
+  if (!KEYV) { if (manual) toast('Хранилище браузера недоступно'); return; }
+  if (location.protocol === 'file:') { if (manual) toast('Работает только на сайте'); return; }
+  try {
+    const r = await fetch(SYNC_URL+'?k='+encodeURIComponent(KEYV)+'&_='+Date.now(), { cache:'no-store' });
+    const j = await r.json();
+    if (j.empty) { if (manual) toast('Данных пока нет — запусти команду'); return; }
+    const d = j.date || todayISO;
+    const dd = (S.days[d] = S.days[d] || { done:[], water:0, steps:0, sleep:0, mood:0 });
+    if (j.steps  != null) dd.steps  = Math.round(j.steps);
+    if (j.sleep  != null) dd.sleep  = Math.round(j.sleep*10)/10;
+    if (j.pulse  != null) dd.pulse  = Math.round(j.pulse);
+    if (j.active != null) dd.active = Math.round(j.active);
+    if (j.weight != null && j.weight > 0) { S.weights = S.weights || []; const ex = S.weights.find(w => w.date === d); if (ex) ex.kg = j.weight; else { S.weights.push({ date:d, kg:j.weight }); S.weights.sort((a,b) => a.date < b.date ? -1 : 1); } }
+    syncTs = j.ts || 0; render(); if (manual) toast('Синхронизировано');
+  } catch(e){ if (manual) toast('Нет связи с сервером'); }
+}
+const day = () => (S.days[todayISO] = S.days[todayISO] || { done:[], water:0, steps:0, sleep:0, mood:0 });
+const todayMeals = () => (S.meals[todayISO] || []);
+const kcalToday = () => todayMeals().reduce((a,m)=>a+(+m.kcal||0),0);
+
+/* ---------- отрисовка ---------- */
+function render(){
+  $('demo').style.display = S.demo ? 'flex' : 'none';
+  $('date').textContent = new Date().toLocaleDateString('ru-RU',{ weekday:'long', day:'numeric', month:'long' });
+  const dd = day();
+
+  // кольцо дел
+  const total = S.tasks.length, done = dd.done.filter(id => S.tasks.some(t=>t.id===id)).length;
+  $('ring').style.strokeDashoffset = 264 - 264 * (total ? done/total : 0);
+  $('ringTxt').textContent = `${done}/${total}`;
+
+  // квик-статы
+  $('sWater').textContent = (dd.water/1000).toFixed(1).replace('.',',')+' л';
+  $('sSteps').textContent = (dd.steps||0).toLocaleString('ru-RU');
+  $('sSleep').textContent = (dd.sleep||0)+' ч';
+
+  // калории
+  const kc = kcalToday(), g = S.goals.kcal||2000, pct = Math.min(100, g? kc/g*100:0);
+  $('kcalNow').innerHTML = kc+' <small>ккал</small>'; $('kcalNow2').innerHTML = kc+' <small>ккал за день</small>';
+  $('kcalGoal').textContent = g; $('kcalGoal2').textContent = g;
+  $('kcalBar').style.width = pct+'%'; $('kcalBar2').style.width = pct+'%';
+  const meals = todayMeals();
+  $('todayMeals').innerHTML = meals.length ? meals.map(m=>`<div class="meal"><time>${esc(m.time)}</time><b>${esc(m.name)}</b><span class="k">${+m.kcal}</span></div>`).join('') : `<div style="color:var(--mute);font-size:14px;padding:4px 0">Сегодня ещё ничего не записано</div>`;
+  $('mealList').innerHTML = meals.length ? meals.map((m,i)=>`<div class="meal"><time>${esc(m.time)}</time><b>${esc(m.name)}</b><span class="k">${+m.kcal}</span><button class="x" data-delmeal="${i}">✕</button></div>`).join('') : `<div class="empty">Добавь первый приём пищи ниже</div>`;
+
+  // дела
+  $('todayChecks').innerHTML = total ? S.tasks.map(t=>`<button class="check ${dd.done.includes(t.id)?'done':''}" data-task="${t.id}"><span class="box"></span><span class="t">${esc(t.t)}</span></button>`).join('') : `<div class="empty">Добавь дела во вкладке «Дела»</div>`;
+  $('taskList').innerHTML = total ? S.tasks.map(t=>`<button class="check ${dd.done.includes(t.id)?'done':''}" data-task="${t.id}"><span class="box"></span><span class="t">${esc(t.t)}</span><span class="x" data-deltask="${t.id}">✕</span></button>`).join('') : `<div class="empty">Пока дел нет. Добавь первое ниже</div>`;
+
+  // здоровье
+  $('waterTxt').innerHTML = (dd.water/1000).toFixed(1).replace('.',',')+' <small style="font-family:Inter;font-size:13px;color:var(--mute-d)">л</small>';
+  $('waterBar').style.width = Math.min(100, dd.water/(S.goals.water||2000)*100)+'%';
+  if(document.activeElement!==$('inSteps')) $('inSteps').value = dd.steps||'';
+  if(document.activeElement!==$('inSleep')) $('inSleep').value = dd.sleep||'';
+  document.querySelectorAll('#mood button').forEach(b=>b.classList.toggle('on', +b.dataset.m===dd.mood));
+  document.querySelectorAll('.needsync').forEach(el => el.style.display = SYNC_URL ? '' : 'none');
+  $('aPulse').innerHTML = dd.pulse ? dd.pulse+' <small>уд/мин</small>' : '—';
+  $('aActive').innerHTML = dd.active ? dd.active+' <small>ккал</small>' : '—';
+  $('keyTxt').textContent = KEYV || 'недоступно в этом режиме';
+  $('shUrl').textContent = KEYV ? location.origin + location.pathname.replace(/[^/]*$/, '') + 'health.php?k=' + KEYV : '—';
+  $('syncSt').innerHTML = syncTs ? 'Последняя синхронизация: <b>'+new Date(syncTs*1000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</b>' : 'Ещё не подключено';
+
+  // вес
+  const W = S.weights||[];
+  if(W.length){ const last=W[W.length-1].kg, first=W[0].kg, dlt=(last-first);
+    $('wNow').innerHTML = String(last).replace('.',',')+' <small>кг</small>';
+    $('wGoal').textContent = S.goals.weight ? String(S.goals.weight).replace('.',',')+' кг' : '—';
+    const tr=$('wTrend'); tr.className='wtrend '+(dlt<0?'down':dlt>0?'up':''); tr.textContent = dlt===0?'без изменений':(dlt<0?'▼ ':'▲ ')+Math.abs(dlt).toFixed(1).replace('.',',')+' кг за период';
+    const mx=Math.max(...W.map(w=>w.kg)), mn=Math.min(...W.map(w=>w.kg)), span=Math.max(1,mx-mn);
+    $('wChart').innerHTML = W.slice(-12).map((w,i,arr)=>`<div class="${i===arr.length-1?'last':''}"><i style="height:${20+(w.kg-mn)/span*70}%"></i>${new Date(w.date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'numeric'})}</div>`).join('');
+  } else { $('wNow').innerHTML='—'; $('wChart').innerHTML=`<div class="empty" style="width:100%">Запиши первый вес ниже</div>`; }
+
+  $('install').style.display = matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'none' : 'block';
+  save();
+}
+
+/* ---------- действия ---------- */
+document.addEventListener('click', e => {
+  const nav = e.target.closest('nav.tabs button'); if(nav){ document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b===nav)); document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on', s.id==='t-'+nav.dataset.t)); scrollTo(0,0); return; }
+  const goh = e.target.closest('[data-go]'); if(goh){ document.querySelector(`nav.tabs [data-t="${goh.dataset.go}"]`).click(); return; }
+  const dt = e.target.closest('[data-deltask]'); if(dt){ S.tasks = S.tasks.filter(t=>t.id!==dt.dataset.deltask); render(); return; }
+  const tk = e.target.closest('[data-task]'); if(tk){ const dd=day(), id=tk.dataset.task, i=dd.done.indexOf(id); i>=0?dd.done.splice(i,1):dd.done.push(id); if(dd.done.length===S.tasks.length&&S.tasks.length) toast('Все дела закрыты 🔥'); render(); try{navigator.vibrate&&navigator.vibrate(10)}catch(e){} return; }
+  const dm = e.target.closest('[data-delmeal]'); if(dm){ S.meals[todayISO].splice(+dm.dataset.delmeal,1); render(); return; }
+  const w = e.target.closest('[data-water]'); if(w){ const dd=day(); dd.water=Math.max(0,dd.water+(+w.dataset.water)); render(); return; }
+  const mo = e.target.closest('#mood button'); if(mo){ day().mood=+mo.dataset.m; render(); return; }
+});
+$('addTask').addEventListener('submit', e=>{ e.preventDefault(); S.tasks.push({id:'t'+Date.now(), t:e.target.t.value.trim()}); e.target.reset(); render(); toast('Дело добавлено'); });
+$('addMeal').addEventListener('submit', e=>{ e.preventDefault(); const f=e.target; const time=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); (S.meals[todayISO]=S.meals[todayISO]||[]).push({time,name:f.name.value.trim(),kcal:+f.kcal.value||0}); f.reset(); render(); toast('Записано'); });
+$('inSteps').addEventListener('input', e=>{ day().steps=+e.target.value||0; save(); render(); });
+$('inSleep').addEventListener('input', e=>{ day().sleep=+e.target.value||0; save(); render(); });
+$('addWeight').addEventListener('submit', e=>{ e.preventDefault(); const kg=+e.target.kg.value; if(!kg) return; S.weights=S.weights||[]; const ex=S.weights.find(w=>w.date===todayISO); if(ex) ex.kg=kg; else S.weights.push({date:todayISO,kg}); S.weights.sort((a,b)=>a.date<b.date?-1:1); e.target.reset(); render(); toast('Вес записан'); });
+$('setGoal').addEventListener('submit', e=>{ e.preventDefault(); const kg=+e.target.kg.value; if(kg){ S.goals.weight=kg; e.target.reset(); render(); toast('Цель сохранена'); } });
+$('clear').addEventListener('click', ()=>{ S={ demo:false, tasks:[], days:{}, meals:{}, weights:[], goals:{kcal:2000,water:2000,steps:10000,weight:null} }; render(); toast('Чистый лист'); });
+$('reset').addEventListener('click', ()=>{ if(confirm('Вернуть пример данных? Твои записи на этом телефоне удалятся.')){ S=demoData(); render(); } });
+
+$('syncPull').addEventListener('click', () => pullHealth(true));
+$('keyCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(KEYV); toast('Код скопирован'); } catch(e){ toast('Выдели код и скопируй'); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullHealth(false); });
+
+/* Telegram Mini App: внутри Telegram раскрываем на весь экран и красим шапку; в обычном браузере ничего не меняется */
+window.addEventListener('load', () => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg || !tg.initData) return;
+  try { tg.ready(); tg.expand(); tg.setHeaderColor('#0A0A0A'); tg.setBackgroundColor('#F5F5F0'); document.body.classList.add('in-tg'); } catch(e) {}
+});
+
+render();
+pullHealth(false);
+if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
