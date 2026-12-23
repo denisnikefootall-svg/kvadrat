@@ -1,11 +1,11 @@
 {
-  "name": "Мой день · IDT",
-  "short_name": "Мой день",
-  "description": "Личный трекер: дела, здоровье, еда и вес.",
+  "name": "Квадрат",
+  "short_name": "Квадрат",
+  "description": "Одна цель, 8 направлений, 64 шага и расписание на сегодня.",
   "start_url": ".",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F5F5F0",
+  "background_color": "#0A0A0A",
   "theme_color": "#0A0A0A",
   "lang": "ru",
   "icons": [
